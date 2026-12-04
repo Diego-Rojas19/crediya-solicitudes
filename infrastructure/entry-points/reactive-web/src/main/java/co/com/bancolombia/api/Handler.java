@@ -1,75 +1,57 @@
 package co.com.bancolombia.api;
 
-import co.com.bancolombia.api.dto.SaveTaskDTO;
-import co.com.bancolombia.api.dto.TaskDTO;
-import co.com.bancolombia.api.dto.UpdateTaskDTO;
-import co.com.bancolombia.model.Task;
-import co.com.bancolombia.usecase.task.TaskUseCase;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import co.com.bancolombia.api.dto.RegistrarSolicitudRequestDTO;
+import co.com.bancolombia.api.dto.SolicitudResponseDTO;
+import co.com.bancolombia.model.solicitud.SolicitudPrestamo;
+import co.com.bancolombia.usecase.solicitud.RegistrarSolicitudUseCase;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
 import reactor.core.publisher.Mono;
 
-import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @Component
 @RequiredArgsConstructor
 public class Handler {
+    private static final Logger log = Logger.getLogger(Handler.class.getName());
 
-    private final TaskUseCase taskUseCase;
-    private final ObjectMapper objectMapper;
+    private final RegistrarSolicitudUseCase registrarSolicitudUseCase;
 
-    public Mono<ServerResponse> listenSaveTask(ServerRequest serverRequest) {
-        return serverRequest.bodyToMono(SaveTaskDTO.class)
-                .map(task -> objectMapper.convertValue(task, Task.class))
-                .flatMap(taskUseCase::saveTask)
-                .flatMap(savedTask -> ServerResponse.ok()
+    public Mono<ServerResponse> registrarSolicitud(ServerRequest serverRequest) {
+        log.log(Level.INFO, "[HU-02][HANDLER] Recibida petición POST {0}", serverRequest.path());
+        return serverRequest.bodyToMono(RegistrarSolicitudRequestDTO.class)
+                .map(this::toDomain)
+                .flatMap(registrarSolicitudUseCase::ejecutar)
+                .map(this::toResponseDTO)
+                .flatMap(dto -> ServerResponse.status(HttpStatus.CREATED)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .bodyValue(savedTask));
+                        .bodyValue(dto));
     }
 
-    public Mono<ServerResponse> listenUpdateTask(ServerRequest serverRequest) {
-        return serverRequest.bodyToMono(UpdateTaskDTO.class)
-                .map(task -> objectMapper.convertValue(task, Task.class))
-                .flatMap(taskUseCase::updateTask)
-                .flatMap(savedTask -> ServerResponse.ok()
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .bodyValue(savedTask));
+    private SolicitudPrestamo toDomain(RegistrarSolicitudRequestDTO dto) {
+        return new SolicitudPrestamo(
+                null,
+                dto.getDocumentoIdentidad(),
+                dto.getMonto(),
+                dto.getPlazoMeses(),
+                dto.getTipoPrestamo(),
+                SolicitudPrestamo.ESTADO_PENDIENTE_REVISION
+        );
     }
 
-
-    public Mono<ServerResponse> listenGetAllTasks(ServerRequest serverRequest) {
-        return ServerResponse.ok()
-                //.contentType(MediaType.APPLICATION_JSON)
-                //.contentType(MediaType.APPLICATION_NDJSON)
-                .contentType(MediaType.TEXT_EVENT_STREAM)
-                .body(taskUseCase.getAllTasks(), TaskDTO.class);
-    }
-
-    public Mono<ServerResponse> listenGetTaskById(ServerRequest serverRequest) {
-        return Mono.fromCallable(() -> serverRequest.pathVariable("id"))
-                .map(String::trim)
-                .filter(item -> !item.isBlank())
-                .map(UUID::fromString)
-                .flatMap(taskUseCase::getTaskById)
-                .flatMap(task -> ServerResponse.ok()
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .bodyValue(task))
-                .switchIfEmpty(ServerResponse.notFound().build());
-    }
-
-    public Mono<ServerResponse> listenDeleteTask(ServerRequest serverRequest) {
-
-        return Mono.fromCallable(() -> serverRequest.pathVariable("id"))
-                .map(String::trim)
-                .filter(item -> !item.isBlank())
-                .map(UUID::fromString)
-                .flatMap(id -> taskUseCase.deleteTask(id)
-                        .then(ServerResponse.noContent().build())
-                )
-                .switchIfEmpty(ServerResponse.notFound().build());
+    private SolicitudResponseDTO toResponseDTO(SolicitudPrestamo domain) {
+        return SolicitudResponseDTO.builder()
+                .id(domain.getId())
+                .documentoIdentidad(domain.getDocumentoIdentidad())
+                .monto(domain.getMonto())
+                .plazoMeses(domain.getPlazoMeses())
+                .tipoPrestamo(domain.getTipoPrestamo())
+                .estado(domain.getEstado())
+                .build();
     }
 }
