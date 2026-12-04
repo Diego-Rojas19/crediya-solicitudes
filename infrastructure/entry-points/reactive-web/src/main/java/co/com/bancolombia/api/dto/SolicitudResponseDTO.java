@@ -12,10 +12,10 @@ import java.math.BigDecimal;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "Respuesta al registrar una solicitud de préstamo")
+@Schema(description = "Respuesta al registrar una solicitud de prestamo")
 public class SolicitudResponseDTO {
 
-    @Schema(description = "Identificador de la solicitud", example = "1")
+    @Schema(description = "Identificador unico de la solicitud", example = "1")
     private Long id;
 
     @Schema(description = "Documento de identidad del cliente", example = "1020304050")
@@ -27,9 +27,9 @@ public class SolicitudResponseDTO {
     @Schema(description = "Plazo en meses", example = "24")
     private Integer plazoMeses;
 
-    @Schema(description = "Tipo de préstamo", example = "Libre inversión")
+    @Schema(description = "Tipo de prestamo", example = "Libre inversion")
     private String tipoPrestamo;
 
-    @Schema(description = "Estado actual de la solicitud", example = "Pendiente de revisión")
+    @Schema(description = "Estado actual de la solicitud", example = "Pendiente de revision")
     private String estado;
 }

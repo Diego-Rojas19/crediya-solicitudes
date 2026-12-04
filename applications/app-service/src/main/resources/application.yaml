@@ -42,3 +42,6 @@ adapters:
     schema: "public"
     username: "test"
     password: "P@55w0rd"
+security:
+  jwt:
+    secret: "${JWT_SECRET:CrediYaClaveSecretaSuperSeguraParaFirmarTokensJWT2026!}"
